@@ -56,12 +56,12 @@ export const MOCK_INSTRUCTORS: Instructor[] = [
 ];
 
 export const MOCK_ENVIRONMENTS: Environment[] = [
-  { id: 'env1', name: 'Torre Occidental - 401', type: 'Computo', capacity: 30 },
-  { id: 'env2', name: 'Sala Gerencia 2', type: 'Aula', capacity: 25 },
-  { id: 'env3', name: 'Lab Mac 1', type: 'Computo', capacity: 20 },
-  { id: 'env4', name: 'Auditorio Principal', type: 'Auditorio', capacity: 100 },
-  { id: 'env5', name: 'Sala Bilingüismo', type: 'Aula', capacity: 25 },
-  { id: 'env6', name: 'Sala Cómputo 2', type: 'Computo', capacity: 30 }
+  { id: 'env1', name: 'Torre Occidental - 401', type: 'Computo', capacity: 30, status: 'Available' },
+  { id: 'env2', name: 'Sala Gerencia 2', type: 'Aula', capacity: 25, status: 'Available' },
+  { id: 'env3', name: 'Lab Mac 1', type: 'Computo', capacity: 20, status: 'Available' },
+  { id: 'env4', name: 'Auditorio Principal', type: 'Auditorio', capacity: 100, status: 'Available' },
+  { id: 'env5', name: 'Sala Bilingüismo', type: 'Aula', capacity: 25, status: 'Available' },
+  { id: 'env6', name: 'Sala Cómputo 2', type: 'Computo', capacity: 30, status: 'Available' }
 ];
 
 // Initial "Hardcoded" schedule to represent pre-existing bookings

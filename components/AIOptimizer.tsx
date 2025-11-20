@@ -1,14 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Cpu, Terminal, Check, Loader2, RefreshCw, Lock, AlertTriangle } from 'lucide-react';
+import { Cpu, Terminal, Check, Loader2, RefreshCw, Lock } from 'lucide-react';
 import { LogEntry, OnOptimizationComplete, ScheduleBlock, ProgramRequest, Instructor, Environment } from '../types';
-import { MOCK_INSTRUCTORS, MOCK_ENVIRONMENTS, UNASSIGNED_PROGRAMS } from '../constants';
 
 interface AIOptimizerProps {
   currentSchedule: ScheduleBlock[];
   onOptimizationComplete: OnOptimizationComplete;
+  // New props for dynamic data
+  instructors: Instructor[];
+  environments: Environment[];
+  programs: ProgramRequest[];
 }
 
-const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizationComplete }) => {
+const AIOptimizer: React.FC<AIOptimizerProps> = ({ 
+  currentSchedule, 
+  onOptimizationComplete,
+  instructors,
+  environments,
+  programs
+}) => {
   const [status, setStatus] = useState<'idle' | 'running' | 'completed'>('idle');
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [progress, setProgress] = useState(0);
@@ -28,7 +37,6 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
 
   // --- HELPER FUNCTIONS FOR ALGORITHM ---
 
-  // Check if a time range overlaps with an existing block
   const isOverlapping = (start1: number, end1: number, start2: number, end2: number) => {
     return Math.max(start1, start2) < Math.min(end1, end2);
   };
@@ -40,7 +48,7 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
     day: 'Saturday' | 'Sunday',
     startHour: number,
     endHour: number,
-    resourceId: string, // Instructor ID or Environment ID
+    resourceId: string, 
     resourceType: 'instructor' | 'environment'
   ): boolean => {
     return scheduleToCheck.some(block => {
@@ -75,27 +83,33 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
     let assignedCount = 0;
     let failedCount = 0;
 
-    // Define valid Time Slots (Simplified for prototype)
+    // Define valid Time Slots
     const timeSlots = [
       { day: 'Saturday', start: 7, label: '07:00' },
-      { day: 'Saturday', start: 12, label: '12:00' }, // Afternoon block
+      { day: 'Saturday', start: 12, label: '12:00' }, 
       { day: 'Sunday', start: 7, label: '07:00' },
       { day: 'Sunday', start: 12, label: '12:00' }
     ];
 
-    const totalSteps = UNASSIGNED_PROGRAMS.length;
+    const totalSteps = programs.length;
+
+    // Filter Available Environments First (Exclude Maintenance)
+    const activeEnvironments = environments.filter(env => env.status === 'Available');
+    if (activeEnvironments.length < environments.length) {
+        addLog(`INFO: ${environments.length - activeEnvironments.length} Ambientes en Mantenimiento excluidos.`, 'warning');
+    }
 
     // Iterate through requirements (Greedy Approach)
-    for (let i = 0; i < UNASSIGNED_PROGRAMS.length; i++) {
-      const req = UNASSIGNED_PROGRAMS[i];
+    for (let i = 0; i < programs.length; i++) {
+      const req = programs[i];
       const progressPercent = Math.round(((i) / totalSteps) * 100);
       setProgress(progressPercent);
       
       addLog(`Procesando: ${req.programName}...`, "info");
-      await new Promise(r => setTimeout(r, 600)); // Artificial delay for "Thinking"
+      await new Promise(r => setTimeout(r, 600)); 
 
-      // 1. Find capable Instructor
-      const instructor = MOCK_INSTRUCTORS.find(inst => inst.specialty === req.requiredSpecialty);
+      // 1. Find capable Instructor from PROPS
+      const instructor = instructors.find(inst => inst.specialty === req.requiredSpecialty);
 
       if (!instructor) {
         addLog(`ERROR: No existe instructor para ${req.requiredSpecialty}`, "error");
@@ -119,19 +133,14 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
         const endHour = slot.start + req.durationHours;
         const endTimeStr = `${endHour}:00`.padStart(5, '0');
         
-        // Check Instructor Availability in this slot
+        // Check Instructor Availability
         const isInstructorBusy = checkCollision(tempSchedule, slot.day as any, slot.start, endHour, instructor.id, 'instructor');
         
-        if (isInstructorBusy) {
-           // Try next slot
-           continue; 
-        }
+        if (isInstructorBusy) continue; 
 
-        // Find an available Environment
-        const environment = MOCK_ENVIRONMENTS.find(env => {
-           // Check if environment is free
+        // Find an available Environment from ACTIVE list
+        const environment = activeEnvironments.find(env => {
            return !checkCollision(tempSchedule, slot.day as any, slot.start, endHour, env.id, 'environment');
-           // In a real app, we would also check 'env.type' vs 'program requirement'
         });
 
         if (environment) {
@@ -156,14 +165,14 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
            addLog(`   > Ambiente: ${environment.name}`, "info");
            assigned = true;
            assignedCount++;
-           break; // Stop looking for slots for this program
+           break; 
         }
       }
 
       if (!assigned) {
          addLog(`FALLO: No se encontró horario/ambiente disponible para ${req.programName}`, "error");
          failedCount++;
-         conflictsCount++; // Count unassigned as a conflict of resources
+         conflictsCount++;
       }
     }
 
@@ -172,17 +181,13 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
     addLog(`PROCESO FINALIZADO. Asignados: ${assignedCount}, Fallidos: ${failedCount}`, "success");
     setStatus('completed');
     
-    // Calculate final KPI
-    const totalEfficiency = Math.round((assignedCount / UNASSIGNED_PROGRAMS.length) * 100);
-    
     const newKPI: any = {
         conflicts: conflictsCount,
-        efficiency: totalEfficiency,
+        efficiency: Math.round((assignedCount / programs.length) * 100),
         assignedInstructors: new Set(tempSchedule.map(s => s.instructorId)).size,
-        totalInstructors: MOCK_INSTRUCTORS.length
+        totalInstructors: instructors.length
     };
 
-    // Delay slightly before showing final UI state
     await new Promise(r => setTimeout(r, 1000));
     onOptimizationComplete(tempSchedule, newKPI);
   };
@@ -206,7 +211,8 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
           <div className="relative z-10">
             <h2 className="text-3xl font-bold text-white mb-2">AI Optimizer <span className="text-sena-accent text-sm font-mono border border-sena-accent px-2 py-0.5 rounded ml-2">CORE v2.1</span></h2>
             <p className="text-slate-400 max-w-xl mb-8">
-              Algoritmo "Greedy First-Fit" con detección de colisiones en tiempo real. Asigna recursos basándose en especialidad, disponibilidad y capacidad locativa.
+              Algoritmo "Greedy First-Fit" con detección de colisiones en tiempo real. 
+              Considera: {instructors.length} Instructores, {environments.filter(e => e.status === 'Available').length} Ambientes activos.
             </p>
 
             <div className="flex items-center gap-4">
@@ -250,7 +256,7 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
               {logs.length === 0 && status === 'idle' && (
                 <div className="absolute inset-0 flex items-center justify-center text-slate-700 flex-col gap-2">
                     <Lock size={24} />
-                    <p>Sistema en espera. {UNASSIGNED_PROGRAMS.length} Fichas pendientes.</p>
+                    <p>Sistema en espera. {programs.length} Fichas pendientes.</p>
                 </div>
               )}
               {logs.map((log) => (
@@ -301,7 +307,7 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
                     </div>
                      <div className="p-4 rounded-lg bg-slate-800/50 border border-slate-700 text-center">
                          <div className="text-2xl font-bold text-green-400">
-                             {stats.assigned} <span className="text-sm text-slate-500">/ {UNASSIGNED_PROGRAMS.length}</span>
+                             {stats.assigned} <span className="text-sm text-slate-500">/ {programs.length}</span>
                          </div>
                          <div className="text-xs text-slate-500 uppercase">Asignados</div>
                     </div>
@@ -313,7 +319,7 @@ const AIOptimizer: React.FC<AIOptimizerProps> = ({ currentSchedule, onOptimizati
          <div className="bg-sena-panel border border-slate-700 rounded-xl p-6 flex-1 overflow-hidden flex flex-col">
             <h3 className="text-white font-bold mb-4 flex items-center gap-2"><Lock size={18} /> Cola de Procesamiento</h3>
             <div className="overflow-y-auto flex-1 pr-2 space-y-2">
-                {UNASSIGNED_PROGRAMS.map((prog) => (
+                {programs.map((prog) => (
                     <div key={prog.id} className="p-3 rounded bg-slate-800 border border-slate-700 flex justify-between items-center text-sm">
                         <div>
                             <div className="text-white font-medium">{prog.programName}</div>

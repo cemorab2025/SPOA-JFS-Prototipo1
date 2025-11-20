@@ -1,33 +1,85 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import InstructorList from './components/InstructorList';
+import EnvironmentList from './components/EnvironmentList';
 import AIOptimizer from './components/AIOptimizer';
 import ScheduleView from './components/ScheduleView';
-import { ViewState, KPIData, ScheduleBlock } from './types';
-import { INITIAL_KPI, MOCK_INSTRUCTORS, MOCK_SCHEDULE } from './constants';
+import { ViewState, KPIData, ScheduleBlock, Instructor, Environment, ProgramRequest } from './types';
+import { INITIAL_KPI, MOCK_INSTRUCTORS, MOCK_SCHEDULE, MOCK_ENVIRONMENTS, UNASSIGNED_PROGRAMS } from './constants';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewState>(ViewState.DASHBOARD);
-  const [kpiData, setKpiData] = useState<KPIData>(INITIAL_KPI);
-  const [schedule, setSchedule] = useState<ScheduleBlock[]>(MOCK_SCHEDULE);
+  
+  // --- STATE MANAGEMENT WITH LOCAL STORAGE ---
 
-  // Function called when AI finishes with REAL calculated data
+  const [instructors, setInstructors] = useState<Instructor[]>(() => {
+    const saved = localStorage.getItem('instructors');
+    return saved ? JSON.parse(saved) : MOCK_INSTRUCTORS;
+  });
+
+  const [environments, setEnvironments] = useState<Environment[]>(() => {
+    const saved = localStorage.getItem('environments');
+    return saved ? JSON.parse(saved) : MOCK_ENVIRONMENTS;
+  });
+
+  const [programs, setPrograms] = useState<ProgramRequest[]>(() => {
+      // In a real app, we would likely persist this too, or fetch from API
+      // For this prototype, we reset to default logic on refresh to make testing easier
+      // unless we explicitly want to persist. Let's persist for consistency.
+      const saved = localStorage.getItem('programs');
+      return saved ? JSON.parse(saved) : UNASSIGNED_PROGRAMS;
+  });
+
+  const [schedule, setSchedule] = useState<ScheduleBlock[]>(() => {
+    const saved = localStorage.getItem('schedule');
+    return saved ? JSON.parse(saved) : MOCK_SCHEDULE;
+  });
+
+  const [kpiData, setKpiData] = useState<KPIData>(() => {
+     const saved = localStorage.getItem('kpiData');
+     return saved ? JSON.parse(saved) : INITIAL_KPI;
+  });
+
+  // --- PERSISTENCE EFFECTS ---
+  useEffect(() => localStorage.setItem('instructors', JSON.stringify(instructors)), [instructors]);
+  useEffect(() => localStorage.setItem('environments', JSON.stringify(environments)), [environments]);
+  useEffect(() => localStorage.setItem('programs', JSON.stringify(programs)), [programs]);
+  useEffect(() => localStorage.setItem('schedule', JSON.stringify(schedule)), [schedule]);
+  useEffect(() => localStorage.setItem('kpiData', JSON.stringify(kpiData)), [kpiData]);
+
+  // --- HANDLERS ---
+
   const handleOptimizationComplete = (newSchedule: ScheduleBlock[], newKpi: KPIData) => {
     setSchedule(newSchedule);
     setKpiData(newKpi);
   };
+
+  const handleAddInstructor = (newInstructor: Instructor) => {
+    setInstructors(prev => [...prev, newInstructor]);
+  };
+
+  const handleUpdateEnvironment = (updatedEnv: Environment) => {
+      setEnvironments(prev => prev.map(env => env.id === updatedEnv.id ? updatedEnv : env));
+  };
+
+  // --- RENDER LOGIC ---
 
   const renderView = () => {
     switch (currentView) {
       case ViewState.DASHBOARD:
         return <Dashboard kpiData={kpiData} />;
       case ViewState.INSTRUCTORS:
-        return <InstructorList instructors={MOCK_INSTRUCTORS} />;
+        return <InstructorList instructors={instructors} onAddInstructor={handleAddInstructor} />;
+      case ViewState.ENVIRONMENTS:
+        return <EnvironmentList environments={environments} onUpdateEnvironment={handleUpdateEnvironment} />;
       case ViewState.AI_OPTIMIZER:
         return <AIOptimizer 
           currentSchedule={schedule} 
-          onOptimizationComplete={handleOptimizationComplete} 
+          onOptimizationComplete={handleOptimizationComplete}
+          instructors={instructors}
+          environments={environments}
+          programs={programs}
         />;
       case ViewState.SCHEDULE:
         return <ScheduleView schedule={schedule} />;

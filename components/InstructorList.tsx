@@ -1,14 +1,44 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Instructor } from '../types';
-import { Search, Filter, MoreHorizontal, BadgeCheck } from 'lucide-react';
+import { Search, Filter, MoreHorizontal, BadgeCheck, X, Save, UserPlus } from 'lucide-react';
 
 interface InstructorListProps {
   instructors: Instructor[];
+  onAddInstructor: (instructor: Instructor) => void;
 }
 
-const InstructorList: React.FC<InstructorListProps> = ({ instructors }) => {
+const InstructorList: React.FC<InstructorListProps> = ({ instructors, onAddInstructor }) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    specialty: 'Inteligencia Artificial',
+    skills: ''
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newInstructor: Instructor = {
+        id: Date.now().toString(),
+        name: formData.name,
+        email: formData.email,
+        specialty: formData.specialty,
+        skills: formData.skills.split(',').map(s => s.trim()),
+        availability: 'Available',
+        hoursAssigned: 0
+    };
+    onAddInstructor(newInstructor);
+    setIsModalOpen(false);
+    setFormData({ name: '', email: '', specialty: 'Inteligencia Artificial', skills: '' }); // Reset
+  };
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col relative">
       <div className="flex justify-between items-end mb-6">
         <div>
             <h2 className="text-3xl font-bold text-white">Gestión de Talento</h2>
@@ -27,8 +57,12 @@ const InstructorList: React.FC<InstructorListProps> = ({ instructors }) => {
                 <Filter size={18} />
                 Filtros
             </button>
-            <button className="px-4 py-2 bg-sena-accent text-black font-bold rounded-lg hover:bg-sena-accentHover text-sm shadow-[0_0_15px_rgba(0,224,255,0.3)]">
-                + Nuevo Instructor
+            <button 
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-sena-accent text-black font-bold rounded-lg hover:bg-sena-accentHover text-sm shadow-[0_0_15px_rgba(0,224,255,0.3)]"
+            >
+                <UserPlus size={18} />
+                Nuevo Instructor
             </button>
         </div>
       </div>
@@ -113,6 +147,87 @@ const InstructorList: React.FC<InstructorListProps> = ({ instructors }) => {
             </table>
         </div>
       </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm animate-fade-in">
+            <div className="bg-sena-panel w-full max-w-md rounded-xl border border-sena-accent/30 shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
+                <div className="p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
+                    <h3 className="text-xl font-bold text-white">Registrar Instructor</h3>
+                    <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
+                        <X size={24} />
+                    </button>
+                </div>
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Nombre Completo</label>
+                        <input 
+                            required
+                            name="name"
+                            value={formData.name}
+                            onChange={handleInputChange}
+                            className="w-full bg-slate-900 border border-slate-700 rounded px-4 py-3 text-white focus:border-sena-accent focus:outline-none focus:ring-1 focus:ring-sena-accent"
+                            placeholder="Ej: Diana Trujillo"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email Corporativo</label>
+                        <input 
+                            required
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleInputChange}
+                            className="w-full bg-slate-900 border border-slate-700 rounded px-4 py-3 text-white focus:border-sena-accent focus:outline-none focus:ring-1 focus:ring-sena-accent"
+                            placeholder="usuario@sena.edu.co"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Especialidad Principal</label>
+                        <select 
+                            name="specialty"
+                            value={formData.specialty}
+                            onChange={handleInputChange}
+                            className="w-full bg-slate-900 border border-slate-700 rounded px-4 py-3 text-white focus:border-sena-accent focus:outline-none focus:ring-1 focus:ring-sena-accent"
+                        >
+                            <option value="Inteligencia Artificial">Inteligencia Artificial</option>
+                            <option value="Gestión Administrativa">Gestión Administrativa</option>
+                            <option value="Desarrollo Web">Desarrollo Web</option>
+                            <option value="Base de Datos">Base de Datos</option>
+                            <option value="Inglés Técnico">Inglés Técnico</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Habilidades (Separadas por coma)</label>
+                        <input 
+                            name="skills"
+                            value={formData.skills}
+                            onChange={handleInputChange}
+                            className="w-full bg-slate-900 border border-slate-700 rounded px-4 py-3 text-white focus:border-sena-accent focus:outline-none focus:ring-1 focus:ring-sena-accent"
+                            placeholder="Ej: React, Python, Scrum"
+                        />
+                    </div>
+
+                    <div className="pt-4 flex gap-3">
+                        <button 
+                            type="button"
+                            onClick={() => setIsModalOpen(false)}
+                            className="flex-1 py-3 rounded bg-slate-800 text-slate-300 font-bold hover:bg-slate-700 transition-colors"
+                        >
+                            Cancelar
+                        </button>
+                        <button 
+                            type="submit"
+                            className="flex-1 py-3 rounded bg-sena-accent text-black font-bold hover:bg-sena-accentHover transition-colors flex justify-center items-center gap-2"
+                        >
+                            <Save size={18} />
+                            Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+      )}
     </div>
   );
 };

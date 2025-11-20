@@ -21,6 +21,7 @@ export interface Environment {
   name: string;
   type: 'Computo' | 'Aula' | 'Auditorio';
   capacity: number;
+  status: 'Available' | 'Maintenance';
 }
 
 export interface ProgramRequest {
