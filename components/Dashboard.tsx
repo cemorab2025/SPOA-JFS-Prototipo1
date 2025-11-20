@@ -1,6 +1,6 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { AlertTriangle, CheckCircle, Users, Activity } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Users, Activity, Zap } from 'lucide-react';
 import { KPIData } from '../types';
 
 interface DashboardProps {
@@ -8,14 +8,7 @@ interface DashboardProps {
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ kpiData }) => {
-  const data = [
-    { name: 'Torre Occ.', value: 85 },
-    { name: 'Torre Or.', value: 65 },
-    { name: 'Laboratorios', value: 92 },
-    { name: 'Auditorios', value: 40 },
-    { name: 'Salas Sistemas', value: 78 },
-  ];
-
+  
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex justify-between items-center mb-8">
@@ -59,7 +52,7 @@ const Dashboard: React.FC<DashboardProps> = ({ kpiData }) => {
           <h3 className="text-slate-400 text-sm font-medium uppercase tracking-wider">Eficiencia de Ambientes</h3>
           <div className="flex items-baseline gap-2 mt-2">
              <p className="text-4xl font-bold text-white">{kpiData.efficiency}%</p>
-             <span className="text-sm text-green-400">+5% vs semana anterior</span>
+             <span className="text-sm text-green-400">Capacidad total</span>
           </div>
           <div className="w-full bg-slate-700 h-1.5 mt-4 rounded-full overflow-hidden">
             <div className="bg-sena-accent h-full rounded-full transition-all duration-1000" style={{ width: `${kpiData.efficiency}%` }}></div>
@@ -77,27 +70,31 @@ const Dashboard: React.FC<DashboardProps> = ({ kpiData }) => {
           <div className="flex items-baseline gap-2 mt-2">
              <p className="text-4xl font-bold text-white">{kpiData.assignedInstructors} <span className="text-lg text-slate-500 font-normal">/ {kpiData.totalInstructors}</span></p>
           </div>
-          <p className="text-xs text-slate-500 mt-2">31 instructores pendientes de asignación</p>
+          <p className="text-xs text-slate-500 mt-2">Instructores programados este fin de semana</p>
         </div>
 
         {/* Quick Action AI */}
         <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-xl border border-sena-accent/20 flex flex-col justify-center items-center text-center relative overflow-hidden">
             <div className="absolute inset-0 bg-sena-accent/5 animate-pulse"></div>
-            <h3 className="text-white font-bold text-lg mb-2 relative z-10">Motor de Optimización</h3>
-            <p className="text-slate-400 text-sm mb-4 relative z-10">Resuelve los {kpiData.conflicts} conflictos automáticamente.</p>
-            <button className="relative z-10 px-6 py-2 bg-sena-accent/10 text-sena-accent border border-sena-accent rounded hover:bg-sena-accent hover:text-black transition-colors font-mono text-sm">
-                IR A OPTIMIZER
-            </button>
+            <div className="p-3 rounded-full bg-sena-accent/10 mb-3 text-sena-accent">
+                <Zap size={24} />
+            </div>
+            <h3 className="text-white font-bold text-lg mb-1 relative z-10">Motor de Optimización</h3>
+            <p className="text-slate-400 text-xs mb-4 relative z-10">
+                {kpiData.conflicts > 0 
+                    ? `Se requieren acciones para resolver ${kpiData.conflicts} conflictos.` 
+                    : 'El sistema opera sin conflictos actuales.'}
+            </p>
         </div>
       </div>
 
       {/* Chart Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
         <div className="lg:col-span-2 bg-sena-panel p-6 rounded-xl border border-slate-700">
-            <h3 className="text-white font-bold text-lg mb-6">Ocupación por Bloque (Sedes)</h3>
+            <h3 className="text-white font-bold text-lg mb-6">Ocupación por Tipo de Ambiente</h3>
             <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data}>
+                    <BarChart data={kpiData.occupancyData || []}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                         <XAxis dataKey="name" stroke="#94A3B8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
                         <YAxis stroke="#94A3B8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
@@ -106,7 +103,7 @@ const Dashboard: React.FC<DashboardProps> = ({ kpiData }) => {
                             cursor={{fill: 'rgba(255,255,255,0.05)'}}
                         />
                         <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                            {data.map((entry, index) => (
+                            {kpiData.occupancyData?.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#00E0FF' : '#3B82F6'} />
                             ))}
                         </Bar>
@@ -114,20 +111,33 @@ const Dashboard: React.FC<DashboardProps> = ({ kpiData }) => {
                 </ResponsiveContainer>
             </div>
         </div>
-        <div className="bg-sena-panel p-6 rounded-xl border border-slate-700">
-             <h3 className="text-white font-bold text-lg mb-4">Alertas Recientes</h3>
-             <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex gap-3 items-start p-3 rounded bg-slate-800 border border-slate-700 hover:border-slate-600 transition-colors">
-                        <div className="w-2 h-2 mt-2 rounded-full bg-red-500 shrink-0"></div>
-                        <div>
-                            <p className="text-sm text-white font-medium">Choque de Horario</p>
-                            <p className="text-xs text-slate-400">Ambiente 401 asignado doblemente el Sábado 8:00 AM.</p>
+        
+        {/* Dynamic Alerts Panel */}
+        <div className="bg-sena-panel p-6 rounded-xl border border-slate-700 flex flex-col">
+             <h3 className="text-white font-bold text-lg mb-4">Alertas del Sistema</h3>
+             
+             <div className="space-y-3 overflow-y-auto flex-1 max-h-[300px] pr-2">
+                {kpiData.alerts && kpiData.alerts.length > 0 ? (
+                    kpiData.alerts.map((alert) => (
+                        <div key={alert.id} className={`flex gap-3 items-start p-3 rounded border transition-colors ${
+                            alert.severity === 'high' ? 'bg-red-900/10 border-red-500/30' : 'bg-slate-800 border-slate-700'
+                        }`}>
+                            <div className={`w-2 h-2 mt-2 rounded-full shrink-0 ${
+                                alert.severity === 'high' ? 'bg-red-500' : 'bg-yellow-500'
+                            }`}></div>
+                            <div>
+                                <p className="text-sm text-white font-medium">{alert.title}</p>
+                                <p className="text-xs text-slate-400">{alert.message}</p>
+                            </div>
                         </div>
+                    ))
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-slate-500 py-8">
+                        <CheckCircle size={40} className="mb-3 opacity-20" />
+                        <p className="text-sm">No hay alertas activas</p>
                     </div>
-                ))}
+                )}
              </div>
-             <button className="w-full mt-4 py-2 text-xs text-sena-accent hover:underline">Ver todas las alertas</button>
         </div>
       </div>
     </div>

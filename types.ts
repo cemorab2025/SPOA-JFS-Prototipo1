@@ -46,11 +46,25 @@ export interface ScheduleBlock {
   color: string;
 }
 
+export interface Alert {
+  id: string;
+  title: string;
+  message: string;
+  severity: 'high' | 'medium' | 'low';
+}
+
+export interface ChartDataPoint {
+  name: string;
+  value: number;
+}
+
 export interface KPIData {
   conflicts: number;
   efficiency: number;
   assignedInstructors: number;
   totalInstructors: number;
+  alerts: Alert[];
+  occupancyData: ChartDataPoint[];
 }
 
 export interface LogEntry {

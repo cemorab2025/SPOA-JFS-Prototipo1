@@ -4,7 +4,9 @@ export const INITIAL_KPI: KPIData = {
   conflicts: 3, // Initial state with some conflicts
   efficiency: 45,
   assignedInstructors: 3,
-  totalInstructors: 5
+  totalInstructors: 5,
+  alerts: [],
+  occupancyData: []
 };
 
 export const MOCK_INSTRUCTORS: Instructor[] = [
