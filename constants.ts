@@ -1,10 +1,10 @@
-import { Instructor, ScheduleBlock, KPIData } from './types';
+import { Instructor, ScheduleBlock, KPIData, Environment, ProgramRequest } from './types';
 
 export const INITIAL_KPI: KPIData = {
-  conflicts: 12, // Starts high to show need for AI
-  efficiency: 65,
-  assignedInstructors: 14,
-  totalInstructors: 45
+  conflicts: 3, // Initial state with some conflicts
+  efficiency: 45,
+  assignedInstructors: 3,
+  totalInstructors: 5
 };
 
 export const MOCK_INSTRUCTORS: Instructor[] = [
@@ -15,7 +15,7 @@ export const MOCK_INSTRUCTORS: Instructor[] = [
     skills: ['Python', 'Machine Learning', 'Cloud Computing'],
     availability: 'Available',
     email: 'cmora@sena.edu.co',
-    hoursAssigned: 12
+    hoursAssigned: 0 // Will be calculated dynamically
   },
   {
     id: '2',
@@ -24,7 +24,7 @@ export const MOCK_INSTRUCTORS: Instructor[] = [
     skills: ['BPMN', 'Liderazgo', 'Scrum'],
     availability: 'Partial',
     email: 'fromero@sena.edu.co',
-    hoursAssigned: 8
+    hoursAssigned: 0
   },
   {
     id: '3',
@@ -51,48 +51,42 @@ export const MOCK_INSTRUCTORS: Instructor[] = [
     skills: ['Bilingüismo', 'Redacción', 'Oralidad'],
     availability: 'Available',
     email: 'lhenao@sena.edu.co',
-    hoursAssigned: 16
+    hoursAssigned: 0
   }
 ];
 
+export const MOCK_ENVIRONMENTS: Environment[] = [
+  { id: 'env1', name: 'Torre Occidental - 401', type: 'Computo', capacity: 30 },
+  { id: 'env2', name: 'Sala Gerencia 2', type: 'Aula', capacity: 25 },
+  { id: 'env3', name: 'Lab Mac 1', type: 'Computo', capacity: 20 },
+  { id: 'env4', name: 'Auditorio Principal', type: 'Auditorio', capacity: 100 },
+  { id: 'env5', name: 'Sala Bilingüismo', type: 'Aula', capacity: 25 },
+  { id: 'env6', name: 'Sala Cómputo 2', type: 'Computo', capacity: 30 }
+];
+
+// Initial "Hardcoded" schedule to represent pre-existing bookings
 export const MOCK_SCHEDULE: ScheduleBlock[] = [
   {
     id: 's1',
     day: 'Saturday',
     startTime: '07:00',
-    endTime: '10:00',
-    programId: 'ADSO-255',
-    programName: 'ADSO - Ficha 25567',
-    instructorId: '1',
-    instructorName: 'Carlos Mora',
-    environmentId: 'env1',
-    environmentName: 'Torre Occidental - 401',
-    color: 'bg-blue-600'
-  },
-  {
-    id: 's2',
-    day: 'Saturday',
-    startTime: '10:00',
-    endTime: '13:00',
-    programId: 'RH-102',
-    programName: 'Gestión RH - Ficha 102',
-    instructorId: '2',
-    instructorName: 'Fabio Romero',
-    environmentId: 'env2',
-    environmentName: 'Sala Gerencia 2',
-    color: 'bg-purple-600'
-  },
-  {
-    id: 's3',
-    day: 'Sunday',
-    startTime: '08:00',
     endTime: '12:00',
-    programId: 'ADSO-255',
-    programName: 'ADSO - Ficha 25567',
-    instructorId: '3',
-    instructorName: 'Ana María Velasco',
+    programId: 'PRE-EXISTING',
+    programName: 'Mantenimiento Sala',
+    instructorId: '999',
+    instructorName: 'Mantenimiento',
     environmentId: 'env3',
     environmentName: 'Lab Mac 1',
-    color: 'bg-blue-600'
+    color: 'bg-slate-600'
   }
+];
+
+// Programs that need to be assigned by the AI
+export const UNASSIGNED_PROGRAMS: ProgramRequest[] = [
+  { id: 'req1', programName: 'ADSO - 25567 (Python)', requiredSpecialty: 'Inteligencia Artificial', durationHours: 5, priority: 1 },
+  { id: 'req2', programName: 'RH - 102 (Liderazgo)', requiredSpecialty: 'Gestión Administrativa', durationHours: 4, priority: 1 },
+  { id: 'req3', programName: 'ADSO - 26611 (Frontend)', requiredSpecialty: 'Desarrollo Web', durationHours: 5, priority: 2 },
+  { id: 'req4', programName: 'Bilingüismo - Ficha 99', requiredSpecialty: 'Inglés Técnico', durationHours: 4, priority: 1 },
+  { id: 'req5', programName: 'ADSO - 25567 (SQL)', requiredSpecialty: 'Base de Datos', durationHours: 5, priority: 1 }, // This should fail (Instructor Unavailable)
+  { id: 'req6', programName: 'ADSO - 25567 (Refuerzo)', requiredSpecialty: 'Inteligencia Artificial', durationHours: 4, priority: 3 }
 ];

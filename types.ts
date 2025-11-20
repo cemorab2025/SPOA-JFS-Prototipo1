@@ -16,10 +16,25 @@ export interface Instructor {
   hoursAssigned: number;
 }
 
+export interface Environment {
+  id: string;
+  name: string;
+  type: 'Computo' | 'Aula' | 'Auditorio';
+  capacity: number;
+}
+
+export interface ProgramRequest {
+  id: string;
+  programName: string; // Ficha
+  requiredSpecialty: string; // Must match Instructor.specialty
+  durationHours: number;
+  priority: number; // 1 = High, 3 = Low
+}
+
 export interface ScheduleBlock {
   id: string;
   day: 'Saturday' | 'Sunday';
-  startTime: string;
+  startTime: string; // Format "HH:MM"
   endTime: string;
   programId: string;
   programName: string;
@@ -43,3 +58,5 @@ export interface LogEntry {
   type: 'info' | 'success' | 'warning' | 'error';
   timestamp: string;
 }
+
+export type OnOptimizationComplete = (newSchedule: ScheduleBlock[], newKpi: KPIData) => void;

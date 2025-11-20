@@ -12,31 +12,10 @@ const App: React.FC = () => {
   const [kpiData, setKpiData] = useState<KPIData>(INITIAL_KPI);
   const [schedule, setSchedule] = useState<ScheduleBlock[]>(MOCK_SCHEDULE);
 
-  // Function called when AI finishes
-  const handleOptimizationComplete = () => {
-    setKpiData({
-      conflicts: 0,
-      efficiency: 98,
-      assignedInstructors: 45, // All assigned
-      totalInstructors: 45
-    });
-    
-    // Add more mock items to schedule to simulate optimization result
-    const newBlocks: ScheduleBlock[] = [
-        {
-            id: 'opt1', day: 'Saturday', startTime: '14:00', endTime: '18:00', 
-            programId: 'ADSO-2', programName: 'ADSO - 25567', 
-            instructorId: '5', instructorName: 'Luisa Henao', 
-            environmentId: 'e5', environmentName: 'Sala Bilingüismo', color: 'bg-pink-600'
-        },
-         {
-            id: 'opt2', day: 'Sunday', startTime: '07:00', endTime: '12:00', 
-            programId: 'RH-2', programName: 'Gestión RH', 
-            instructorId: '4', instructorName: 'Jorge Tadeo', 
-            environmentId: 'e6', environmentName: 'Sala Cómputo 2', color: 'bg-orange-600'
-        }
-    ];
-    setSchedule([...MOCK_SCHEDULE, ...newBlocks]);
+  // Function called when AI finishes with REAL calculated data
+  const handleOptimizationComplete = (newSchedule: ScheduleBlock[], newKpi: KPIData) => {
+    setSchedule(newSchedule);
+    setKpiData(newKpi);
   };
 
   const renderView = () => {
@@ -46,7 +25,10 @@ const App: React.FC = () => {
       case ViewState.INSTRUCTORS:
         return <InstructorList instructors={MOCK_INSTRUCTORS} />;
       case ViewState.AI_OPTIMIZER:
-        return <AIOptimizer onOptimizationComplete={handleOptimizationComplete} />;
+        return <AIOptimizer 
+          currentSchedule={schedule} 
+          onOptimizationComplete={handleOptimizationComplete} 
+        />;
       case ViewState.SCHEDULE:
         return <ScheduleView schedule={schedule} />;
       default:
