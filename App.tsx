@@ -82,7 +82,7 @@ const App: React.FC = () => {
           programs={programs}
         />;
       case ViewState.SCHEDULE:
-        return <ScheduleView schedule={schedule} />;
+        return <ScheduleView schedule={schedule} instructors={instructors} />;
       default:
         return (
             <div className="flex items-center justify-center h-full text-slate-500">
